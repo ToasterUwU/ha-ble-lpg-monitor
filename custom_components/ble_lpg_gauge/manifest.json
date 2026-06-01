@@ -1,0 +1,19 @@
+{
+  "domain": "ble_lpg_gauge",
+  "name": "BLE LPG Gauge",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://github.com/aki/ha-ble-lpg-monitor",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "bluetooth": [
+    {
+      "manufacturer_id": 945
+    },
+    {
+      "manufacturer_id": 65535
+    }
+  ],
+  "requirements": [],
+  "version": "0.1.0"
+}
