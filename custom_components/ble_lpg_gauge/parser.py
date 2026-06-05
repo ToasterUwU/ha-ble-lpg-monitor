@@ -30,18 +30,41 @@ def parse_advertisement(manufacturer_id: int, data: bytes) -> BLELPGData | None:
 
 def parse_otodata(data: bytes) -> BLELPGData | None:
     """Parse Otodata manufacturer data."""
-    # Example raw: b1 03 4f 54 4f 54 45 4c 45 02 00 10 27 00 00
-    # HA data (no b1 03): 4f 54 4f 54 45 4c 45 02 00 10 27 00 00
-    # Level was at 11-12 in raw. Now at 9-10 in HA data.
-    if len(data) < 11:
+    # Otodata cycles through different advertising packets.
+    # Packet 1: "OTOTELE" (Level)
+    # Packet 2: Serial Number (Battery)
+    # Reference: https://github.com/theengs/decoder/discussions/545
+
+    level: float | None = None
+    battery: int | None = None
+
+    # Check for OTOTELE packet (Level)
+    if data.startswith(b"OTOTELE") and len(data) >= 11:
+        try:
+            level_raw = struct.unpack_from("<H", data, 9)[0]
+            level = level_raw / 100.0
+            _LOGGER.debug("Otodata level parsed: %s%%", level)
+        except (struct.error, ValueError):
+            _LOGGER.debug("Failed to parse Otodata level from OTOTELE packet")
+
+    # Check for Serial/Battery packet (Starts with OTO but not OTOTELE)
+    elif data.startswith(b"OTO") and len(data) >= 9:
+        bcd_val = data[8]
+        # Battery is BCD encoded. e.g., 0x84 = 84%
+        if (bcd_val >> 4) <= 9 and (bcd_val & 0x0F) <= 9:
+            battery = (bcd_val >> 4) * 10 + (bcd_val & 0x0F)
+            _LOGGER.debug("Otodata battery parsed: %s%%", battery)
+        else:
+            _LOGGER.debug("Invalid BCD for Otodata battery: 0x%02x", bcd_val)
+
+    if level is None and battery is None:
         return None
 
-    try:
-        level_raw = struct.unpack_from("<H", data, 9)[0]
-        level = level_raw / 100.0
-        return BLELPGData(manufacturer="Otodata", level=min(max(level, 0.0), 100.0))
-    except (struct.error, ValueError):
-        return None
+    return BLELPGData(
+        manufacturer="Otodata",
+        level=min(max(level, 0.0), 100.0) if level is not None else None,
+        battery=battery,
+    )
 
 
 def parse_rotarex(data: bytes) -> BLELPGData | None:

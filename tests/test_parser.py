@@ -12,8 +12,8 @@ from parser import parse_advertisement
 
 
 class TestLPGParser(unittest.TestCase):
-    def test_otodata_parsing(self):
-        """Test decoding of Otodata (0x03B1) payloads."""
+    def test_otodata_level_parsing(self):
+        """Test decoding of Otodata (0x03B1) level payloads."""
         # HA data (no b1 03): 4f 54 4f 54 45 4c 45 02 00 10 27 00 00
         # 0x2710 = 10000 -> 100.0%
         payload = bytes.fromhex("4f544f54454c45020010270000")
@@ -22,6 +22,19 @@ class TestLPGParser(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertEqual(result.manufacturer, "Otodata")
         self.assertEqual(result.level, 100.0)
+        self.assertIsNone(result.battery)
+
+    def test_otodata_battery_parsing(self):
+        """Test decoding of Otodata (0x03B1) battery payloads."""
+        # Serial packet: OTO3281H (8 bytes) + 84 (BCD)
+        # 4f 54 4f 33 32 38 31 48 84
+        payload = bytes.fromhex("4f544f333238314884")
+        result = parse_advertisement(945, payload)
+
+        self.assertIsNotNone(result)
+        self.assertEqual(result.manufacturer, "Otodata")
+        self.assertEqual(result.battery, 84)
+        self.assertIsNone(result.level)
 
     def test_otodata_half_full(self):
         """Test Otodata at 50%."""
