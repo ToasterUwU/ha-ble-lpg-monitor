@@ -3,7 +3,7 @@ import sys
 import os
 
 # Add the directory to sys.path to allow direct import of the parser
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "custom_components/ble_lpg_gauge")))
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "custom_components/ble_lpg_gauge")))
 from parser import parse_advertisement
 
 class TestLPGParser(unittest.TestCase):
