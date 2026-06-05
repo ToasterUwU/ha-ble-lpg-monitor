@@ -1,4 +1,5 @@
 """Sensor platform for BLE LPG Gauge."""
+
 from __future__ import annotations
 
 import logging
@@ -49,6 +50,7 @@ SENSOR_TYPES: tuple[SensorEntityDescription, ...] = (
     ),
 )
 
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -56,12 +58,9 @@ async def async_setup_entry(
 ) -> None:
     """Set up BLE LPG Gauge sensors."""
     address = entry.data["address"]
-    
+
     # Create sensors
-    sensors = [
-        LPGGaugeSensor(entry, description)
-        for description in SENSOR_TYPES
-    ]
+    sensors = [LPGGaugeSensor(entry, description) for description in SENSOR_TYPES]
     async_add_entities(sensors)
 
     @callback
@@ -75,7 +74,7 @@ async def async_setup_entry(
             parsed = parse_advertisement(manufacturer_id, data)
             if parsed:
                 break
-        
+
         if not parsed:
             return
 
@@ -91,6 +90,7 @@ async def async_setup_entry(
             BluetoothScanningMode.PASSIVE,
         )
     )
+
 
 class LPGGaugeSensor(SensorEntity):
     """Representation of a BLE LPG Gauge sensor."""
@@ -113,7 +113,7 @@ class LPGGaugeSensor(SensorEntity):
             name=entry.title,
             manufacturer="BLE LPG Gauge",
         )
-        self._attr_native_value = None
+        self._attr_native_value: float | int | None = None
 
     @callback
     def async_update_data(self, data: BLELPGData) -> None:
@@ -129,7 +129,7 @@ class LPGGaugeSensor(SensorEntity):
         elif self.entity_description.key == "battery":
             if data.battery is not None:
                 self._attr_native_value = data.battery
-        
+
         if self.hass:
             self.async_write_ha_state()
 

@@ -1,20 +1,24 @@
-import unittest
-import sys
 import os
+import sys
+import unittest
 
 # Add the directory to sys.path to allow direct import of the parser
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "custom_components/ble_lpg_gauge")))
+sys.path.append(
+    os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "custom_components/ble_lpg_gauge")
+    )
+)
 from parser import parse_advertisement
 
+
 class TestLPGParser(unittest.TestCase):
-    
     def test_otodata_parsing(self):
         """Test decoding of Otodata (0x03B1) payloads."""
         # HA data (no b1 03): 4f 54 4f 54 45 4c 45 02 00 10 27 00 00
         # 0x2710 = 10000 -> 100.0%
         payload = bytes.fromhex("4f544f54454c45020010270000")
         result = parse_advertisement(945, payload)
-        
+
         self.assertIsNotNone(result)
         self.assertEqual(result.manufacturer, "Otodata")
         self.assertEqual(result.level, 100.0)
@@ -31,7 +35,7 @@ class TestLPGParser(unittest.TestCase):
         # Data after ID: ff 14 43 5f 5f (Battery=ff, Level=14=20%)
         payload = bytes.fromhex("ff14435f5f")
         result = parse_advertisement(65535, payload)
-        
+
         self.assertIsNotNone(result)
         self.assertEqual(result.manufacturer, "Rotarex")
         self.assertEqual(result.level, 20.0)
@@ -50,6 +54,7 @@ class TestLPGParser(unittest.TestCase):
         payload = bytes.fromhex("01020304")
         result = parse_advertisement(123, payload)
         self.assertIsNone(result)
+
 
 if __name__ == "__main__":
     unittest.main()

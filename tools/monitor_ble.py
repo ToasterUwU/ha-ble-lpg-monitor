@@ -1,13 +1,18 @@
 import asyncio
 import logging
-import sys
 import os
+import sys
+
 from bleak import BleakScanner
 from bleak.backends.device import BLEDevice
 from bleak.backends.scanner import AdvertisementData
 
 # Add the directory to sys.path to allow direct import of the parser
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "custom_components/ble_lpg_gauge")))
+sys.path.append(
+    os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "custom_components/ble_lpg_gauge")
+    )
+)
 from parser import parse_advertisement
 
 # Configure logging
@@ -17,6 +22,7 @@ logging.basicConfig(
     handlers=[logging.StreamHandler(sys.stdout)],
 )
 _LOGGER = logging.getLogger(__name__)
+
 
 def callback(device: BLEDevice, advertisement_data: AdvertisementData):
     """Scan callback to identify and parse supported LPG gauges."""
@@ -32,13 +38,14 @@ def callback(device: BLEDevice, advertisement_data: AdvertisementData):
             print(f"RSSI:         {advertisement_data.rssi} dBm")
             print("-" * 40)
 
+
 async def main():
     """Main loop to scan for BLE advertisements."""
     print("Searching for BLE LPG Gauges (Otodata/Rotarex)...")
     print("Press Ctrl+C to stop.")
-    
+
     scanner = BleakScanner(callback)
-    
+
     try:
         await scanner.start()
         # Keep running until interrupted
@@ -48,6 +55,7 @@ async def main():
         print("\nStopping scan...")
     finally:
         await scanner.stop()
+
 
 if __name__ == "__main__":
     try:

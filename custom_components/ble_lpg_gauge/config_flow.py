@@ -1,11 +1,11 @@
 """Config flow for BLE LPG Gauge integration."""
+
 from __future__ import annotations
 
 import logging
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant import config_entries
 from homeassistant.components.bluetooth import (
     BluetoothServiceInfoBleak,
@@ -18,6 +18,7 @@ from .const import CONF_FULL_LEVEL, DEFAULT_FULL_LEVEL, DOMAIN
 from .parser import parse_advertisement
 
 _LOGGER = logging.getLogger(__name__)
+
 
 class BleLpgGaugeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for BLE LPG Gauge."""
@@ -50,7 +51,7 @@ class BleLpgGaugeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             parsed = parse_advertisement(manufacturer_id, data)
             if parsed:
                 break
-        
+
         if not parsed:
             return self.async_abort(reason="not_supported")
 
@@ -61,6 +62,9 @@ class BleLpgGaugeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Confirm discovery."""
+        if self._discovery_info is None:
+            return self.async_abort(reason="not_supported")
+
         if user_input is not None:
             return self.async_create_entry(
                 title=self._discovery_info.name or self._discovery_info.address,
@@ -85,7 +89,7 @@ class BleLpgGaugeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             address = user_input["address"]
             await self.async_set_unique_id(address, raise_on_progress=False)
             self._abort_if_unique_id_configured()
-            
+
             discovery_info = self._discovered_devices[address]
             return self.async_create_entry(
                 title=discovery_info.name or address,
@@ -96,7 +100,7 @@ class BleLpgGaugeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         for discovery_info in async_discovered_service_info(self.hass):
             if discovery_info.address in self._discovered_devices:
                 continue
-                
+
             for manufacturer_id, data in discovery_info.manufacturer_data.items():
                 if parse_advertisement(manufacturer_id, data):
                     self._discovered_devices[discovery_info.address] = discovery_info
