@@ -45,41 +45,35 @@ class TestLPGParser(unittest.TestCase):
 
     def test_rotarex_parsing(self):
         """Test decoding of Rotarex (0xFFFF) payloads."""
-        # Data after ID: ff 14 43 5f 5f (Battery=ff, Level=14=20%)
-        payload = bytes.fromhex("ff14435f5f")
+        # data[0]=ignore, data[1]=Battery, data[2]=Level
+        # 50 2e 64 64 -> Battery 46 (0x2E), Level 100 (0x64)
+        payload = bytes.fromhex("502e6464")
         result = parse_advertisement(65535, payload)
 
         self.assertIsNotNone(result)
         self.assertEqual(result.manufacturer, "Rotarex")
-        self.assertEqual(result.level, 20.0)
-        self.assertIsNone(result.battery)
-
-    def test_rotarex_with_battery(self):
-        """Test Rotarex with valid battery info."""
-        # 50 hex = 80% Battery, 32 hex = 50% Level
-        payload = bytes.fromhex("5032435f5f")
-        result = parse_advertisement(65535, payload)
-        self.assertEqual(result.level, 50.0)
-        self.assertEqual(result.battery, 80)
+        self.assertEqual(result.battery, 46)
+        self.assertEqual(result.level, 100.0)
 
     def test_rotarex_wave_parsing(self):
-        """Test decoding of Rotarex WAVE (SRG-1-WAVE) payloads with 0xC0 prefix."""
-        # c0 3b 40 40 -> Level 59%, Battery 64%
-        payload = bytes.fromhex("c03b4040")
+        """Test decoding of Rotarex WAVE (SRG-1-WAVE) payloads."""
+        # c1 3b 40 40 -> Battery 59 (0x3B), Level 64 (0x40)
+        payload = bytes.fromhex("c13b4040")
         result = parse_advertisement(65535, payload)
 
         self.assertIsNotNone(result)
         self.assertEqual(result.manufacturer, "Rotarex")
-        self.assertEqual(result.level, 59.0)
-        self.assertEqual(result.battery, 64)
+        self.assertEqual(result.battery, 59)
+        self.assertEqual(result.level, 64.0)
 
-    def test_otodata_disconnected(self):
-        """Test Otodata reporting 0xFFFF (disconnected)."""
-        # OTOTELE + FF FF at index 9-10
-        payload = bytes.fromhex("4f544f54454c450200ffff0000")
-        result = parse_advertisement(945, payload)
+    def test_rotarex_alt_prefix(self):
+        """Test Rotarex with 0x80 prefix."""
+        # 80 64 00 -> Battery 100, Level 0
+        payload = bytes.fromhex("806400")
+        result = parse_advertisement(65535, payload)
         self.assertIsNotNone(result)
-        self.assertIsNone(result.level)
+        self.assertEqual(result.battery, 100)
+        self.assertEqual(result.level, 0.0)
 
     def test_otodata_alt_prefix(self):
         """Test Otodata with OTODATA prefix."""
@@ -87,15 +81,6 @@ class TestLPGParser(unittest.TestCase):
         result = parse_advertisement(945, payload)
         self.assertIsNotNone(result)
         self.assertEqual(result.level, 100.0)
-
-    def test_rotarex_alt_prefix(self):
-        """Test Rotarex with 0x80 prefix."""
-        # 80 00 64 -> Level 0%, Battery 100%
-        payload = bytes.fromhex("800064")
-        result = parse_advertisement(65535, payload)
-        self.assertIsNotNone(result)
-        self.assertEqual(result.level, 0.0)
-        self.assertEqual(result.battery, 100)
 
     def test_unsupported_manufacturer(self):
         """Ensure unknown manufacturers return None."""

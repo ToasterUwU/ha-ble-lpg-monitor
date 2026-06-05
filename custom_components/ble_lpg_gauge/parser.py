@@ -82,34 +82,28 @@ def parse_otodata(data: bytes) -> BLELPGData | None:
 
 def parse_rotarex(data: bytes) -> BLELPGData | None:
     """Parse Rotarex manufacturer data."""
-    # Standard structure: [Battery] [Level] ...
-    # WAVE/DIMES structure: [Status Prefix] [Level] [Battery] ...
-    # Prefix 0xC0 or 0x80 are common status bytes.
-    if len(data) < 2:
+    # Structure based on Venus OS / Node-Red research:
+    # mfd[0,1] = FFFF
+    # mfd[2] = Status/Prefix (Ignored)
+    # mfd[3] = Battery Level
+    # mfd[4] = Tank Level
+    # mfd[5] = Unimportant
+    # Data passed here is mfd[2:]
+
+    if len(data) < 3:
         return None
 
     try:
-        val0 = data[0]
-        val1 = data[1]
+        # According to research: data[1] is Battery, data[2] is Level
+        battery_raw = data[1]
+        level_raw = data[2]
 
-        # Status prefix is typically 0xC0 or 0x80. We exclude 0xFF (often "not supported" battery).
-        if val0 in (0xC0, 0x80) and len(data) >= 3:
-            level_raw = val1
-            battery_raw = data[2]
-            _LOGGER.debug(
-                "Detected Rotarex prefix format (0x%02x): Level=%s, Battery=%s",
-                val0,
-                level_raw,
-                battery_raw,
-            )
-        else:
-            battery_raw = val0
-            level_raw = val1
-            _LOGGER.debug(
-                "Detected standard Rotarex format: Battery=%s, Level=%s",
-                battery_raw,
-                level_raw,
-            )
+        _LOGGER.debug(
+            "Rotarex parsed: Battery=%s%%, Level=%s%% (Raw: %s)",
+            battery_raw,
+            level_raw,
+            data.hex(),
+        )
 
         # Validate levels (0-100). 255 (0xFF) is often "not supported".
         battery = int(battery_raw) if 0 <= battery_raw <= 100 else None
@@ -124,4 +118,6 @@ def parse_rotarex(data: bytes) -> BLELPGData | None:
             battery=battery,
         )
     except (IndexError, ValueError, TypeError):
+        return None
+
         return None
