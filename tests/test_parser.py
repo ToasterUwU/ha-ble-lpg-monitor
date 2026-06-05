@@ -62,6 +62,41 @@ class TestLPGParser(unittest.TestCase):
         self.assertEqual(result.level, 50.0)
         self.assertEqual(result.battery, 80)
 
+    def test_rotarex_wave_parsing(self):
+        """Test decoding of Rotarex WAVE (SRG-1-WAVE) payloads with 0xC0 prefix."""
+        # c0 3b 40 40 -> Level 59%, Battery 64%
+        payload = bytes.fromhex("c03b4040")
+        result = parse_advertisement(65535, payload)
+
+        self.assertIsNotNone(result)
+        self.assertEqual(result.manufacturer, "Rotarex")
+        self.assertEqual(result.level, 59.0)
+        self.assertEqual(result.battery, 64)
+
+    def test_otodata_disconnected(self):
+        """Test Otodata reporting 0xFFFF (disconnected)."""
+        # OTOTELE + FF FF at index 9-10
+        payload = bytes.fromhex("4f544f54454c450200ffff0000")
+        result = parse_advertisement(945, payload)
+        self.assertIsNotNone(result)
+        self.assertIsNone(result.level)
+
+    def test_otodata_alt_prefix(self):
+        """Test Otodata with OTODATA prefix."""
+        payload = bytes.fromhex("4f544f44415441020010270000")
+        result = parse_advertisement(945, payload)
+        self.assertIsNotNone(result)
+        self.assertEqual(result.level, 100.0)
+
+    def test_rotarex_alt_prefix(self):
+        """Test Rotarex with 0x80 prefix."""
+        # 80 00 64 -> Level 0%, Battery 100%
+        payload = bytes.fromhex("800064")
+        result = parse_advertisement(65535, payload)
+        self.assertIsNotNone(result)
+        self.assertEqual(result.level, 0.0)
+        self.assertEqual(result.battery, 100)
+
     def test_unsupported_manufacturer(self):
         """Ensure unknown manufacturers return None."""
         payload = bytes.fromhex("01020304")

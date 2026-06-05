@@ -2,6 +2,7 @@ import asyncio
 import logging
 import os
 import sys
+from dataclasses import dataclass
 
 from bleak import BleakScanner
 from bleak.backends.device import BLEDevice
@@ -13,6 +14,7 @@ sys.path.append(
         os.path.join(os.path.dirname(__file__), "..", "custom_components/ble_lpg_gauge")
     )
 )
+from const import DEFAULT_FULL_LEVEL
 from parser import parse_advertisement
 
 # Configure logging
@@ -24,24 +26,73 @@ logging.basicConfig(
 _LOGGER = logging.getLogger(__name__)
 
 
+@dataclass
+class DeviceState:
+    """State of a discovered device."""
+
+    address: str
+    name: str | None = None
+    manufacturer: str | None = None
+    level: float | None = None
+    battery: int | None = None
+    rssi: int | None = None
+    last_raw: str = ""
+
+
+# Global state tracking
+DEVICES: dict[str, DeviceState] = {}
+
+
 def callback(device: BLEDevice, advertisement_data: AdvertisementData):
     """Scan callback to identify and parse supported LPG gauges."""
-    for manufacturer_id, data in advertisement_data.manufacturer_data.items():
-        parsed = parse_advertisement(manufacturer_id, data)
-        if parsed:
-            print("-" * 40)
-            print(f"Device Found: {device.name or 'Unknown'} [{device.address}]")
-            print(f"Manufacturer: {parsed.manufacturer}")
-            print(f"Tank Level:   {parsed.level}%")
-            if parsed.battery is not None:
-                print(f"Battery:      {parsed.battery}%")
-            print(f"RSSI:         {advertisement_data.rssi} dBm")
-            print("-" * 40)
+    # Debug: show any manufacturer data for potential Otodata identification
+    for m_id, m_data in advertisement_data.manufacturer_data.items():
+        if (
+            m_id == 945
+            or m_id == 65535
+            or b"OTO" in m_data
+            or b"OTO" in (device.name or "").encode()
+        ):
+            parsed = parse_advertisement(m_id, m_data)
+
+            state = DEVICES.get(device.address)
+            if not state:
+                state = DeviceState(address=device.address, name=device.name)
+                DEVICES[device.address] = state
+
+            if parsed:
+                state.manufacturer = parsed.manufacturer
+                if parsed.level is not None:
+                    state.level = parsed.level
+                if parsed.battery is not None:
+                    state.battery = parsed.battery
+
+            state.rssi = advertisement_data.rssi
+            state.last_raw = f"ID: {m_id} (0x{m_id:04x}), Data: {m_data.hex()}"
+
+            # Print concise update
+            print(
+                f"[{device.address}] {state.name or 'Unknown'} | RSSI: {state.rssi}dBm"
+            )
+            if state.manufacturer:
+                print(f"  Manufacturer: {state.manufacturer}")
+            if state.level is not None:
+                mapped = round(
+                    min(max((state.level / DEFAULT_FULL_LEVEL) * 100.0, 0.0), 100.0), 1
+                )
+                print(
+                    f"  Level: {state.level}% -> {mapped}% (Full={DEFAULT_FULL_LEVEL}%)"
+                )
+            if state.battery is not None:
+                print(f"  Battery: {state.battery}%")
+            print(f"  Raw: {state.last_raw}")
+            print("-" * 20)
 
 
 async def main():
     """Main loop to scan for BLE advertisements."""
     print("Searching for BLE LPG Gauges (Otodata/Rotarex)...")
+    print(f"Using Default Full Level: {DEFAULT_FULL_LEVEL}%")
     print("Press Ctrl+C to stop.")
 
     scanner = BleakScanner(callback)
@@ -50,7 +101,7 @@ async def main():
         await scanner.start()
         # Keep running until interrupted
         while True:
-            await asyncio.sleep(1)
+            await asyncio.sleep(0.1)
     except KeyboardInterrupt:
         print("\nStopping scan...")
     finally:

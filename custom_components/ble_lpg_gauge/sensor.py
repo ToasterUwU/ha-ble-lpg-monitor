@@ -125,7 +125,8 @@ class LPGGaugeSensor(SensorEntity):
                 mapped_level = (data.level / full_level) * 100.0
                 self._attr_native_value = round(min(max(mapped_level, 0.0), 100.0), 1)
         elif self.entity_description.key == "raw_level":
-            self._attr_native_value = data.level
+            if data.level is not None:
+                self._attr_native_value = data.level
         elif self.entity_description.key == "battery":
             if data.battery is not None:
                 self._attr_native_value = data.battery

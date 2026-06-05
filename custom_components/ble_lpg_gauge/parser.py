@@ -31,33 +31,46 @@ def parse_advertisement(manufacturer_id: int, data: bytes) -> BLELPGData | None:
 def parse_otodata(data: bytes) -> BLELPGData | None:
     """Parse Otodata manufacturer data."""
     # Otodata cycles through different advertising packets.
-    # Packet 1: "OTOTELE" (Level)
+    # Packet 1: "OTOTELE" or "OTODATA" (Level)
     # Packet 2: Serial Number (Battery)
     # Reference: https://github.com/theengs/decoder/discussions/545
 
+    is_otodata = False
     level: float | None = None
     battery: int | None = None
 
-    # Check for OTOTELE packet (Level)
-    if data.startswith(b"OTOTELE") and len(data) >= 11:
+    # Check for OTOTELE/OTODATA packet (Level)
+    if (data.startswith(b"OTOTELE") or data.startswith(b"OTODATA")) and len(data) >= 11:
+        is_otodata = True
         try:
             level_raw = struct.unpack_from("<H", data, 9)[0]
-            level = level_raw / 100.0
-            _LOGGER.debug("Otodata level parsed: %s%%", level)
+            # 0xFFFF (65535) means sensor is not attached to the dial
+            if level_raw == 0xFFFF:
+                _LOGGER.debug("Otodata sensor reported as disconnected (0xFFFF)")
+                level = None
+            else:
+                level = level_raw / 100.0
+                _LOGGER.debug("Otodata level parsed: %s%%", level)
         except (struct.error, ValueError):
-            _LOGGER.debug("Failed to parse Otodata level from OTOTELE packet")
+            _LOGGER.debug(
+                "Failed to parse Otodata level from %s packet", data[:7].decode()
+            )
 
-    # Check for Serial/Battery packet (Starts with OTO but not OTOTELE)
+    # Check for Serial/Battery packet (Starts with OTO but not OTOTELE/OTODATA)
     elif data.startswith(b"OTO") and len(data) >= 9:
+        is_otodata = True
         bcd_val = data[8]
         # Battery is BCD encoded. e.g., 0x84 = 84%
         if (bcd_val >> 4) <= 9 and (bcd_val & 0x0F) <= 9:
             battery = (bcd_val >> 4) * 10 + (bcd_val & 0x0F)
             _LOGGER.debug("Otodata battery parsed: %s%%", battery)
         else:
-            _LOGGER.debug("Invalid BCD for Otodata battery: 0x%02x", bcd_val)
+            # If not BCD, check if it's a simple percentage (some models might differ)
+            if 0 <= bcd_val <= 100:
+                battery = bcd_val
+                _LOGGER.debug("Otodata battery parsed (direct): %s%%", battery)
 
-    if level is None and battery is None:
+    if not is_otodata:
         return None
 
     return BLELPGData(
@@ -69,25 +82,46 @@ def parse_otodata(data: bytes) -> BLELPGData | None:
 
 def parse_rotarex(data: bytes) -> BLELPGData | None:
     """Parse Rotarex manufacturer data."""
-    # Example raw: 07 ff ff ff 14 43 5f 5f
-    # 07 is len, ff ff is ID. Data after ID: ff 14 43 5f 5f
-    # Research says original index 3 is Battery, 4 is Tank.
-    # If data starts at index 3 of original packet:
-    # index 0: Battery, index 1: Tank.
+    # Standard structure: [Battery] [Level] ...
+    # WAVE/DIMES structure: [Status Prefix] [Level] [Battery] ...
+    # Prefix 0xC0 or 0x80 are common status bytes.
     if len(data) < 2:
         return None
 
     try:
-        battery = data[0]
-        level = float(data[1])
+        val0 = data[0]
+        val1 = data[1]
 
-        # Validate battery (0-100). If 0xFF (255), it's likely invalid.
-        valid_battery = battery if 0 <= battery <= 100 else None
+        # Status prefix is typically 0xC0 or 0x80. We exclude 0xFF (often "not supported" battery).
+        if val0 in (0xC0, 0x80) and len(data) >= 3:
+            level_raw = val1
+            battery_raw = data[2]
+            _LOGGER.debug(
+                "Detected Rotarex prefix format (0x%02x): Level=%s, Battery=%s",
+                val0,
+                level_raw,
+                battery_raw,
+            )
+        else:
+            battery_raw = val0
+            level_raw = val1
+            _LOGGER.debug(
+                "Detected standard Rotarex format: Battery=%s, Level=%s",
+                battery_raw,
+                level_raw,
+            )
+
+        # Validate levels (0-100). 255 (0xFF) is often "not supported".
+        battery = int(battery_raw) if 0 <= battery_raw <= 100 else None
+        level = float(level_raw) if 0 <= level_raw <= 100 else None
+
+        if level is None and battery is None:
+            return None
 
         return BLELPGData(
             manufacturer="Rotarex",
-            level=min(max(level, 0.0), 100.0),
-            battery=valid_battery,
+            level=level,
+            battery=battery,
         )
-    except (IndexError, ValueError):
+    except (IndexError, ValueError, TypeError):
         return None
