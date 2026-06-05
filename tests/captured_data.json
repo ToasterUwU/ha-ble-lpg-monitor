@@ -1,0 +1,106 @@
+[
+  {
+    "timestamp": "2026-06-05T15:28:09.343048",
+    "address": "84:BA:20:DF:CF:8B",
+    "name": "SRG-1-WAVE",
+    "rssi": -83,
+    "manufacturer_id": 65535,
+    "raw_hex": "c13b4040"
+  },
+  {
+    "timestamp": "2026-06-05T15:28:13.620855",
+    "address": "84:BA:20:DF:CF:68",
+    "name": "SRG-1-WAVE",
+    "rssi": -99,
+    "manufacturer_id": 65535,
+    "raw_hex": "c14c6464"
+  },
+  {
+    "timestamp": "2026-06-05T15:28:18.039212",
+    "address": "84:BA:20:DF:CF:8B",
+    "name": "SRG-1-WAVE",
+    "rssi": -93,
+    "manufacturer_id": 65535,
+    "raw_hex": "c13b4040"
+  },
+  {
+    "timestamp": "2026-06-05T15:28:23.276564",
+    "address": "84:BA:20:DF:CF:68",
+    "name": "SRG-1-WAVE",
+    "rssi": -83,
+    "manufacturer_id": 65535,
+    "raw_hex": "c14c6464"
+  },
+  {
+    "timestamp": "2026-06-05T15:28:28.676525",
+    "address": "84:BA:20:DF:CF:8B",
+    "name": "SRG-1-WAVE",
+    "rssi": -77,
+    "manufacturer_id": 65535,
+    "raw_hex": "c13b4040"
+  },
+  {
+    "timestamp": "2026-06-05T15:28:31.033664",
+    "address": "84:BA:20:DF:CF:68",
+    "name": "SRG-1-WAVE",
+    "rssi": -81,
+    "manufacturer_id": 65535,
+    "raw_hex": "c14c6464"
+  },
+  {
+    "timestamp": "2026-06-05T15:28:34.477370",
+    "address": "84:BA:20:DF:CF:8B",
+    "name": "SRG-1-WAVE",
+    "rssi": -73,
+    "manufacturer_id": 65535,
+    "raw_hex": "c13b4040"
+  },
+  {
+    "timestamp": "2026-06-05T15:28:35.864559",
+    "address": "84:BA:20:DF:CF:68",
+    "name": "SRG-1-WAVE",
+    "rssi": -77,
+    "manufacturer_id": 65535,
+    "raw_hex": "c14c6464"
+  },
+  {
+    "timestamp": "2026-06-05T15:28:40.584323",
+    "address": "84:BA:20:DF:CF:8B",
+    "name": "SRG-1-WAVE",
+    "rssi": -71,
+    "manufacturer_id": 65535,
+    "raw_hex": "c13b4040"
+  },
+  {
+    "timestamp": "2026-06-05T15:28:41.674269",
+    "address": "84:BA:20:DF:CF:68",
+    "name": "SRG-1-WAVE",
+    "rssi": -87,
+    "manufacturer_id": 65535,
+    "raw_hex": "c14c6464"
+  },
+  {
+    "timestamp": "2026-06-05T15:28:45.196392",
+    "address": "84:BA:20:DF:CF:8B",
+    "name": "SRG-1-WAVE",
+    "rssi": -87,
+    "manufacturer_id": 65535,
+    "raw_hex": "c13b4040"
+  },
+  {
+    "timestamp": "2026-06-05T15:28:46.514545",
+    "address": "84:BA:20:DF:CF:68",
+    "name": "SRG-1-WAVE",
+    "rssi": -79,
+    "manufacturer_id": 65535,
+    "raw_hex": "c14c6464"
+  },
+  {
+    "timestamp": "2026-06-05T15:28:49.021268",
+    "address": "84:BA:20:DF:CF:8B",
+    "name": "SRG-1-WAVE",
+    "rssi": -91,
+    "manufacturer_id": 65535,
+    "raw_hex": "c13b4040"
+  }
+]

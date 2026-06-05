@@ -2,20 +2,11 @@ import asyncio
 import json
 import logging
 import os
-import sys
 from datetime import datetime
 
 from bleak import BleakScanner
 from bleak.backends.device import BLEDevice
 from bleak.backends.scanner import AdvertisementData
-
-# Add the directory to sys.path to allow direct import of the parser
-sys.path.append(
-    os.path.abspath(
-        os.path.join(os.path.dirname(__file__), "..", "custom_components/ble_lpg_gauge")
-    )
-)
-from parser import parse_advertisement
 
 # Configure logging
 logging.basicConfig(
@@ -50,13 +41,9 @@ class DataCollector:
 
     def callback(self, device: BLEDevice, advertisement_data: AdvertisementData):
         for m_id, m_data in advertisement_data.manufacturer_data.items():
-            # Check if it's an Otodata or Rotarex device
-            parsed = parse_advertisement(m_id, m_data)
-
-            # Also catch anything that looks like Otodata even if parsing fails
+            # Check if it's an Otodata or Rotarex device by ID or name
             is_relevant = (
-                parsed is not None
-                or m_id == 945
+                m_id == 945
                 or m_id == 65535
                 or b"OTO" in m_data
                 or b"OTO" in (device.name or "").encode()
@@ -70,13 +57,6 @@ class DataCollector:
                     "rssi": advertisement_data.rssi,
                     "manufacturer_id": m_id,
                     "raw_hex": m_data.hex(),
-                    "parsed": {
-                        "manufacturer": parsed.manufacturer if parsed else None,
-                        "level": parsed.level if parsed else None,
-                        "battery": parsed.battery if parsed else None,
-                    }
-                    if parsed
-                    else None,
                 }
 
                 # Avoid exact duplicates in a short window
