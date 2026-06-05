@@ -11,10 +11,9 @@ from homeassistant.components.bluetooth import (
     BluetoothServiceInfoBleak,
     async_discovered_service_info,
 )
-from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
 
-from .const import CONF_FULL_LEVEL, DEFAULT_FULL_LEVEL, DOMAIN
+from .const import DOMAIN
 from .parser import parse_advertisement
 
 _LOGGER = logging.getLogger(__name__)
@@ -29,14 +28,6 @@ class BleLpgGaugeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Initialize the config flow."""
         self._discovery_info: BluetoothServiceInfoBleak | None = None
         self._discovered_devices: dict[str, BluetoothServiceInfoBleak] = {}
-
-    @staticmethod
-    @callback
-    def async_get_options_flow(
-        config_entry: config_entries.ConfigEntry,
-    ) -> BleLpgGaugeOptionsFlowHandler:
-        """Get the options flow for this handler."""
-        return BleLpgGaugeOptionsFlowHandler(config_entry)
 
     async def async_step_bluetooth(
         self, discovery_info: BluetoothServiceInfoBleak
@@ -119,35 +110,6 @@ class BleLpgGaugeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             for addr, info in self._discovered_devices.items()
                         }
                     )
-                }
-            ),
-        )
-
-
-class BleLpgGaugeOptionsFlowHandler(config_entries.OptionsFlow):
-    """Handle options flow for BLE LPG Gauge."""
-
-    def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
-        """Initialize options flow."""
-        self.config_entry = config_entry
-
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
-        """Manage the options."""
-        if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
-
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(
-                        CONF_FULL_LEVEL,
-                        default=self.config_entry.options.get(
-                            CONF_FULL_LEVEL, DEFAULT_FULL_LEVEL
-                        ),
-                    ): vol.All(vol.Coerce(float), vol.Range(min=1.0, max=100.0)),
                 }
             ),
         )

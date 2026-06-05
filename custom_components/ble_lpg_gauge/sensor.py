@@ -22,7 +22,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import CONF_FULL_LEVEL, DEFAULT_FULL_LEVEL, DOMAIN
+from .const import DOMAIN
 from .parser import BLELPGData, parse_advertisement
 
 _LOGGER = logging.getLogger(__name__)
@@ -33,13 +33,6 @@ SENSOR_TYPES: tuple[SensorEntityDescription, ...] = (
         name="Tank Level",
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
-    ),
-    SensorEntityDescription(
-        key="raw_level",
-        name="Raw Tank Level",
-        native_unit_of_measurement=PERCENTAGE,
-        state_class=SensorStateClass.MEASUREMENT,
-        entity_registry_enabled_default=True,
     ),
     SensorEntityDescription(
         key="battery",
@@ -119,14 +112,8 @@ class LPGGaugeSensor(SensorEntity):
     def async_update_data(self, data: BLELPGData) -> None:
         """Update the sensor data."""
         if self.entity_description.key == "level":
-            full_level = self._entry.options.get(CONF_FULL_LEVEL, DEFAULT_FULL_LEVEL)
             if data.level is not None:
-                # Remap: (raw / full_level) * 100
-                mapped_level = (data.level / full_level) * 100.0
-                self._attr_native_value = round(min(max(mapped_level, 0.0), 100.0), 1)
-        elif self.entity_description.key == "raw_level":
-            if data.level is not None:
-                self._attr_native_value = data.level
+                self._attr_native_value = round(data.level, 1)
         elif self.entity_description.key == "battery":
             if data.battery is not None:
                 self._attr_native_value = data.battery

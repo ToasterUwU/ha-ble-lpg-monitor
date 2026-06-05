@@ -8,7 +8,6 @@ sys.path.append(
         os.path.join(os.path.dirname(__file__), "..", "custom_components/ble_lpg_gauge")
     )
 )
-from const import DEFAULT_FULL_LEVEL
 from parser import parse_advertisement
 
 # File paths
@@ -28,12 +27,9 @@ def simulate():
         return
 
     print(f"Simulating parser on {len(records)} captured records...")
-    print(f"Using Default Full Level: {DEFAULT_FULL_LEVEL}%")
-    print("-" * 80)
-    print(
-        f"{'Timestamp':<25} | {'Address':<17} | {'Batt':<4} | {'Raw':<4} | {'Remapped':<8}"
-    )
-    print("-" * 80)
+    print("-" * 60)
+    print(f"{'Timestamp':<25} | {'Address':<17} | {'Batt':<4} | {'Level':<6}")
+    print("-" * 60)
 
     for record in records:
         addr = record["address"]
@@ -47,20 +43,13 @@ def simulate():
 
         if parsed:
             batt = f"{parsed.battery}%" if parsed.battery is not None else "N/A"
-            raw_lvl = f"{parsed.level}%" if parsed.level is not None else "N/A"
+            lvl = f"{parsed.level}%" if parsed.level is not None else "N/A"
 
-            remapped = "N/A"
-            if parsed.level is not None:
-                remapped_val = round(
-                    min(max((parsed.level / DEFAULT_FULL_LEVEL) * 100.0, 0.0), 100.0), 1
-                )
-                remapped = f"{remapped_val}%"
-
-            print(f"{ts:<25} | {addr:<17} | {batt:<4} | {raw_lvl:<4} | {remapped:<8}")
+            print(f"{ts:<25} | {addr:<17} | {batt:<4} | {lvl:<6}")
         else:
             print(f"{ts:<25} | {addr:<17} | FAILED TO PARSE: {raw_hex}")
 
-    print("-" * 80)
+    print("-" * 60)
 
 
 if __name__ == "__main__":

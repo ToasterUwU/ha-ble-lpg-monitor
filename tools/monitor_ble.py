@@ -14,7 +14,6 @@ sys.path.append(
         os.path.join(os.path.dirname(__file__), "..", "custom_components/ble_lpg_gauge")
     )
 )
-from const import DEFAULT_FULL_LEVEL
 from parser import parse_advertisement
 
 # Configure logging
@@ -77,12 +76,7 @@ def callback(device: BLEDevice, advertisement_data: AdvertisementData):
             if state.manufacturer:
                 print(f"  Manufacturer: {state.manufacturer}")
             if state.level is not None:
-                mapped = round(
-                    min(max((state.level / DEFAULT_FULL_LEVEL) * 100.0, 0.0), 100.0), 1
-                )
-                print(
-                    f"  Level: {state.level}% -> {mapped}% (Full={DEFAULT_FULL_LEVEL}%)"
-                )
+                print(f"  Tank Level: {state.level}%")
             if state.battery is not None:
                 print(f"  Battery: {state.battery}%")
             print(f"  Raw: {state.last_raw}")
@@ -92,7 +86,6 @@ def callback(device: BLEDevice, advertisement_data: AdvertisementData):
 async def main():
     """Main loop to scan for BLE advertisements."""
     print("Searching for BLE LPG Gauges (Otodata/Rotarex)...")
-    print(f"Using Default Full Level: {DEFAULT_FULL_LEVEL}%")
     print("Press Ctrl+C to stop.")
 
     scanner = BleakScanner(callback)
